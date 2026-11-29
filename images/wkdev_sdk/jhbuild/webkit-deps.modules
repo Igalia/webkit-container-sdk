@@ -31,7 +31,7 @@
   <meson id="sparkle-cdm">
     <branch repo="github.com"
             checkoutdir="sparkle-cdm"
-            tag="2026.2"
+            tag="2026.5"
             module="Sparkle-CDM/sparkle-cdm"/>
   </meson>
 

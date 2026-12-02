@@ -19,6 +19,7 @@
     On top of that we are building llvm-21 here and the swift tools try to use that immediately without SWIFT_BUILD_RUNTIME_WITH_HOST_COMPILER.
     SWIFT_STDLIB_ENABLE_LTO is broken, it mixes up output from the bundled and host LLVM anyway.
     Swift mixes up using the plugin-server of bundled and host (swift-distribution-extras.cmake).
+    Linux-x86_64.cmake enables LLVM assertions, which the official toolchains don't have and which make every clang compile slower.
 
     LLVM/Clang support building as shared libraries but it appears Swift has never tested that.
     CLANG_LINK_CLANG_DYLIB is deeply broken, swift pulls in static objects from clang in many places.
@@ -37,6 +38,7 @@
                    -DPython3_EXECUTABLE=/usr/bin/python3
                    -C ${checkoutroot}/swift/cmake/caches/Linux-x86_64.cmake
                    -C /jhbuild/swift-distribution-extras.cmake
+                   -DLLVM_ENABLE_ASSERTIONS=OFF
                    -DLLVM_USE_LINKER=lld
                    -DLLVM_ENABLE_LTO=Thin
                    -DLLVM_EXTERNAL_PROJECTS='cmark;swift'

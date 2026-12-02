@@ -61,7 +61,10 @@ execution is functional on your system. If it fails, consult the
 -- typical fixes involve ensuring that the `uidmap` / `shadow-utils` package (providing `newuidmap` and `newgidmap`) is installed, that `/etc/subuid` and `/etc/subgid` contain entries for your
 user and that the `fuse-overlayfs` package is installed.
 
-That's all you need to install on your host system. Now it's the time to get a fresh WebKit source
+For the proprietary NVIDIA driver, also follow [Using NVIDIA GPUs](08-Using-NVIDIA-GPUs.md)
+before creating the container.
+
+Now it's the time to get a fresh WebKit source
 checkout, or update/clean an existing one.
 
 ```sh

@@ -34,6 +34,9 @@ If both commands succeed, `podman` is ready to use and you can move on to the Qu
 Refer to [docs/00-Introduction.md](docs/00-Introduction.md) for further background and notes on
 running the SDK rootless.
 
+For hosts using the proprietary NVIDIA driver, follow [Using NVIDIA GPUs](docs/08-Using-NVIDIA-GPUs.md)
+before creating the container. It covers the NVIDIA Container Toolkit, CDI setup and WPE troubleshooting.
+
 ### Quickstart guide
 
 1. Integrate the SDK with your shell environment.

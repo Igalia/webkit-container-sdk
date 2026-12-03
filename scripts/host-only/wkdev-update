@@ -159,6 +159,12 @@ update_outdated_containers() {
         return
     fi
 
+    # The version reader accepts unstamped checkout versions, but
+    # wkdev-create --version requires a fully stamped release tag.
+    if [[ ! "${target_version}" =~ ${WKDEV_SDK_VERSION_PUBLISHED_RE} ]]; then
+        _abort_ "Cannot recreate containers on SDK version '${target_version}': wkdev-create --version requires a Git SHA"
+    fi
+
     _log_ ""
     _log_ "-> The following container(s) are eligible for upgrade to version ${target_version}:"
     _log_ "   $(ansi::bold)${outdated[*]}$(ansi::normal)"
@@ -197,7 +203,9 @@ update_outdated_containers() {
         run_podman_silent rm "${container_name}"
 
         _log_ "       -> Re-creating container on wkdev-sdk:${target_version}..."
-        "${WKDEV_SDK}/scripts/host-only/wkdev-create" --verbose --name "${container_name}" "${recreate_arguments[@]}"
+        "${WKDEV_SDK}/scripts/host-only/wkdev-create" --verbose --name "${container_name}" \
+            --version "${target_version}" "${recreate_arguments[@]}" \
+            || _abort_ "Cannot recreate container '${container_name}'"
     done
 }
 

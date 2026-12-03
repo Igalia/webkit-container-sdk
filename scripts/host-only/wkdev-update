@@ -197,7 +197,9 @@ update_outdated_containers() {
         run_podman_silent rm "${container_name}"
 
         _log_ "       -> Re-creating container on wkdev-sdk:${target_version}..."
-        "${WKDEV_SDK}/scripts/host-only/wkdev-create" --verbose --name "${container_name}" "${recreate_arguments[@]}"
+        "${WKDEV_SDK}/scripts/host-only/wkdev-create" --verbose --name "${container_name}" \
+            --version "${target_version}" "${recreate_arguments[@]}" \
+            || _abort_ "Cannot recreate container '${container_name}'"
     done
 }
 

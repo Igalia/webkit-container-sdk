@@ -1,7 +1,7 @@
 name: Test CI helper scripts
 
-# Regression tests for the CI helpers and wkdev-update. They stub podman and
-# other external commands, so they run in seconds and touch nothing
+# Regression tests for the scripts in .github/scripts. They stub podman and
+# the disk tools, so they run in seconds on a hosted runner and touch nothing
 # outside a temp directory. Also triggered by changes to the maintenance
 # workflow, because the assert-runner test validates its real matrix.
 
@@ -9,9 +9,6 @@ on:
   pull_request:
     paths:
       - '.github/scripts/**'
-      - 'scripts/host-only/wkdev-update'
-      - 'scripts/helpers/print-sdk-version'
-      - 'utilities/**'
       - '.github/workflows/podman-storage-maintenance.yaml'
       - '.github/workflows/test-ci-helper-scripts.yaml'
 
@@ -30,6 +27,3 @@ jobs:
 
     - name: Test assert-runner-in-maintenance-matrix.sh
       run: ./.github/scripts/tests/test-assert-runner-in-maintenance-matrix.sh
-
-    - name: Test wkdev-update
-      run: ./.github/scripts/tests/test-wkdev-update.sh

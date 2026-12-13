@@ -135,6 +135,7 @@ list_available_sdk_versions() {
         local prefix_re="${prefix//./\\.}"
         pattern="^${prefix_re}-v[0-9]+-[0-9a-f]+\$"
     fi
-    run_podman search --list-tags --format '{{.Tag}}' "${image_qualified}" 2>/dev/null \
+    # 'podman search --list-tags' returns only 25 tags unless --limit is given.
+    run_podman search --list-tags --limit 10000 --format '{{.Tag}}' "${image_qualified}" 2>/dev/null \
         | grep -E "${pattern}" | sort -V
 }

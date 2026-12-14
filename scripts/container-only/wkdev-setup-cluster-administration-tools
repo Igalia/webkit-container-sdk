@@ -147,19 +147,23 @@ install_kubectl() {
     _log_ "Installing kubectl..."
     _log_ ""
 
+    local base_url='https://pkgs.k8s.io/core:/stable:/v1.36/deb'
+    local sources_list='/etc/apt/sources.list.d/kubernetes.list'
+
     if which kubectl > /dev/null; then
-        _log_ "kubectl already installed."
-        return
+        if [ ! -f "${sources_list}" ] || grep --quiet --fixed-strings "${base_url}/" "${sources_list}"; then
+            _log_ "kubectl already installed."
+            return
+        fi
+        _log_ "kubectl installed from another channel, switching to ${base_url}."
     fi
 
-    local base_url='https://pkgs.k8s.io/core:/stable:/v1.36/deb'
-
-    if ! curl --silent --fail --location "${base_url}"/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg > /dev/null; then
+    if ! curl --silent --fail --location "${base_url}"/Release.key | sudo gpg --dearmor --yes -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg > /dev/null; then
         _log_ "Failed to add gpg key for kubectl."
         exit 1
     fi
 
-    if ! echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] "${base_url}"/ /" | sudo tee /etc/apt/sources.list.d/kubernetes.list; then
+    if ! echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] "${base_url}"/ /" | sudo tee "${sources_list}"; then
         _log_ "Failed to add apt repository for kubectl."
         exit 1
     fi

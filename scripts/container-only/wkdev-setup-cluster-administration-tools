@@ -152,7 +152,7 @@ install_kubectl() {
         return
     fi
 
-    local base_url='https://pkgs.k8s.io/core:/stable:/v1.31/deb'
+    local base_url='https://pkgs.k8s.io/core:/stable:/v1.36/deb'
 
     if ! curl --silent --fail --location "${base_url}"/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg > /dev/null; then
         _log_ "Failed to add gpg key for kubectl."

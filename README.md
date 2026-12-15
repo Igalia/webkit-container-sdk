@@ -78,8 +78,10 @@ NOTE: `--create-home` is unrelated to your host `${HOME}` directory: it creates 
 directory for the container (`${HOME}/wkdev-home` by default), which is always needed, e.g. for shell
 settings. You can omit it if that directory already exists.
 
-Only one `--shared-dir` can be given. To share several directories, place them in a common subdirectory
-of your `${HOME}`, e.g. `${HOME}/src`, and pass that. Do not pass `${HOME}` itself.
+To share several directories, pass `--shared-dir` multiple times. Do not pass `${HOME}` itself.
+
+NOTE: Symbolic links in `--shared-dir` paths are resolved. If `${HOME}/WebKit` is a link to `/data/WebKit`,
+the directory appears as `/data/WebKit` in the container, not as `${HOME}/WebKit`.
 
 Things to be aware of when using `--no-host-home`:
 
@@ -122,7 +124,7 @@ cd "${HOST_HOME}/path/to/your/WebKit/checkout"
 ```
 
 If you created the container with `--no-host-home`, use the same path as on the host instead. The checkout
-must be the directory you passed to `--shared-dir`, or be inside it.
+must be one of the directories you passed to `--shared-dir`, or be inside one of them.
 
 To run tests / execute MiniBrowser, try;
 

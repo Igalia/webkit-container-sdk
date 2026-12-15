@@ -67,6 +67,31 @@ Within the container, the `${HOME}` directory is not equal to the host `${HOME}`
 This avoids pollution of files in your host `${HOME}` directory and for convenience
 it's still exposed in the container, as `${HOST_HOME}`.
 
+If you don't want to expose your host `${HOME}` directory, pass `--no-host-home` and share
+only what you need, e.g. your WebKit checkout, which appears under the same path in the container:
+
+```sh
+wkdev-create --create-home --no-host-home --shared-dir "${HOME}/path/to/WebKit"
+```
+
+NOTE: `--create-home` is unrelated to your host `${HOME}` directory: it creates the separate home
+directory for the container (`${HOME}/wkdev-home` by default), which is always needed, e.g. for shell
+settings. You can omit it if that directory already exists.
+
+Only one `--shared-dir` can be given. To share several directories, place them in a common subdirectory
+of your `${HOME}`, e.g. `${HOME}/src`, and pass that. Do not pass `${HOME}` itself.
+
+Things to be aware of when using `--no-host-home`:
+
+- `${HOST_HOME}` is not set in the container.
+- If `echo $SSH_AUTH_SOCK` on the host prints a path inside your home directory, the container cannot use
+  the SSH keys loaded in your ssh-agent (e.g. for `git push`). Paths below `/run/user` keep working.
+- Some directories are still shared, even if they are inside your home directory: the `webkit-container-sdk`
+  checkout (as `/wkdev-sdk`), and `~/.config/dconf` and `~/.config/systemd/user`, if they exist, since the
+  desktop and systemd integration depend on them.
+- This is not a security sandbox: the container still has access to host services, such as the session
+  bus and (if enabled) the Podman socket.
+
 NOTE: `wkdev-create` will auto-detect the whole environment: X11, Wayland, PulseAudio, etc.
 and eventually needs **root** permissions on the *host system* to perform first-time-run-only
 initializations (such as allowing GPU profiling, by modifying `root`-owned config files, etc.)
@@ -95,6 +120,9 @@ wkdev-test-host-integration
 cd "${HOST_HOME}/path/to/your/WebKit/checkout"
 ./Tools/Scripts/build-webkit --wpe --release
 ```
+
+If you created the container with `--no-host-home`, use the same path as on the host instead. The checkout
+must be the directory you passed to `--shared-dir`, or be inside it.
 
 To run tests / execute MiniBrowser, try;
 

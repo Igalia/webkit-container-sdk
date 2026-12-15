@@ -70,7 +70,11 @@ run() {
     _log_ " - Be sure to try $(ansi::bold)\`wkdev-test-host-integration\`$(ansi::normal) to verify your container setup behaves as expected."
     _log_ ""
     _log_ " - The home directory $(ansi::bold)\${HOME}$(ansi::normal)=${HOME} within the container is $(ansi::underline)$(ansi::bold)not the same$(ansi::normal)$(ansi::noUnderline) as your host home directory."
-    _log_ "   You can find your regular host home directory in the container under $(ansi::bold)\${HOST_HOME}$(ansi::normal)=${HOST_HOME}."
+    if [ -n "${HOST_HOME-}" ]; then
+        _log_ "   You can find your regular host home directory in the container under $(ansi::bold)\${HOST_HOME}$(ansi::normal)=${HOST_HOME}."
+    else
+        _log_ "   Your host home directory is not exposed in the container (created with $(ansi::bold)--no-host-home$(ansi::normal))."
+    fi
     _log_ ""
     _log_ " - Instructions on how to build / debug / profile WebKit can be found in the SDK documentation, either"
     _log_ "   locally in $(ansi::underline)\${WKDEV_SDK}/docs$(ansi::noUnderline) or online $(ansi::underline)https://github.com/Igalia/wkdev-sdk/tree/main/docs$(ansi::noUnderline)".

@@ -117,7 +117,8 @@ propagate_environment_variables_from_host() {
 
 # The ssh-agent socket recorded at creation time goes stale when the agent restarts or the
 # user switches agents (e.g. gnome-keyring <-> OpenSSH), so pass the host's current socket,
-# reached through the host directories every container shares.
+# reached through the host directories shared with the container (the host home directory is
+# not among them, if the container was created with --no-host-home).
 propagate_ssh_agent_socket_from_host() {
 
     [ -n "${SSH_AUTH_SOCK-}" ] || return 0

@@ -185,6 +185,10 @@ update_outdated_containers() {
             recreate_arguments+=("--shared-dir" "${shared_dir}")
         fi
 
+        if is_host_home_hidden_in_podman_container "${container_name}"; then
+            recreate_arguments+=("--no-host-home")
+        fi
+
         local init_arguments=($(get_podman_container_init_arguments "${container_name}"))
         for arg in "${init_arguments[@]}"; do
             # wkdev-create --attach passes the --exit-when-done option to .wkdev-init so that

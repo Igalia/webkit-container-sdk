@@ -88,9 +88,10 @@ get_podman_container_environment_value() {
         | head --lines 1
 }
 
-get_podman_container_shared_directory_on_host() {
+# Get the directories shared between host and container, one per line.
+get_podman_container_shared_directories_on_host() {
 
-    get_podman_container_label_value "${1}" "wkdev.shared-dir-path"
+    get_podman_container_label_value "${1}" "wkdev.shared-dir-path" | tr ',' '\n'
 }
 
 # Whether the container was created with 'wkdev-create --no-host-home'.

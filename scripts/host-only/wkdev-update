@@ -180,10 +180,9 @@ update_outdated_containers() {
         recreate_arguments+=("--home" "$(get_podman_container_home_directory_on_host "${container_name}")")
 
         local shared_dir
-        shared_dir="$(get_podman_container_shared_directory_on_host "${container_name}")"
-        if [ -n "${shared_dir}" ]; then
-            recreate_arguments+=("--shared-dir" "${shared_dir}")
-        fi
+        while read -r shared_dir; do
+            [ -n "${shared_dir}" ] && recreate_arguments+=("--shared-dir" "${shared_dir}")
+        done < <(get_podman_container_shared_directories_on_host "${container_name}")
 
         if is_host_home_hidden_in_podman_container "${container_name}"; then
             recreate_arguments+=("--no-host-home")

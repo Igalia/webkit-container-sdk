@@ -21,6 +21,7 @@ argsparse_use_option =shell:      "Specific shell to use for interactive contain
 argsparse_use_option =create-home "Create home directory and add necessary configuration files (shell settings, etc.)"
 argsparse_use_option shared-dir:  "Path to existing or to-be-created shared directory that will map to the same path on the host"
 argsparse_use_option h=ome:       "Path to existing or to-be-created container home directory" default:${HOME}/wkdev-home
+argsparse_use_option no-host-home "Do not expose the host home directory in the container (no \${HOST_HOME}). Use --shared-dir to share a single directory instead, e.g. a WebKit checkout."
 argsparse_use_option =name:       "Name of container" default:wkdev
 argsparse_use_option rm           "Force removal of container if it already exists."
 argsparse_use_option attach       "Attach to container as it starts up."
@@ -45,6 +46,7 @@ argsparse_usage_description="$(cat <<EOF
     $ ${application_name} --home \${HOME}/wkdev-home --trace --name wkdev2
     $ ${application_name} --home \${HOME}/wkdev-home --debug --shell /usr/bin/bash --name wkdev3
     $ ${application_name} --home \${HOME}/wkdev-home --shared-dir \${HOME}/wkdev-shared
+    $ ${application_name} --create-home --no-host-home --shared-dir \${HOME}/path/to/WebKit
 EOF
 )"
 
@@ -218,10 +220,20 @@ try_process_groups() {
 try_process_home_directory() {
 
     # Map given home directory path as container user home directory (eventually separated from host home directory).
-    local podman_argument=("--env" "HOST_HOME=/host/home/${container_user_name}")
-    podman_argument+=("--label" "wkdev.home-path=${container_user_home}")
+    local podman_argument=("--label" "wkdev.home-path=${container_user_home}")
     podman_argument+=("--mount" "type=bind,source=${container_user_home},destination=/home/${container_user_name},rslave")
-    podman_argument+=("--mount" "type=bind,source=${HOME},destination=/host/home/${container_user_name},rslave")
+
+    local description
+    if argsparse_is_option_set "no-host-home"; then
+        description="Expose container home directory"
+        # Remember the choice, so that wkdev-update can preserve it.
+        podman_argument+=("--label" "wkdev.no-host-home=1")
+    else
+        description="Expose both host & container home directory"
+        podman_argument+=("--env" "HOST_HOME=/host/home/${container_user_name}")
+        podman_argument+=("--mount" "type=bind,source=${HOME},destination=/host/home/${container_user_name},rslave")
+    fi
+
     if [ -n "${container_shared_folder-}" ]; then
         podman_argument+=("--label" "wkdev.shared-dir-path=${container_shared_folder}")
     fi
@@ -229,7 +241,7 @@ try_process_home_directory() {
     # systemctl --user is-enabled <some-service> relies on the accessibility of ~/.config/systemd/user, map it into the container if available.
     [ -d "${HOME}/.config/systemd/user" ] && podman_argument+=("--mount" "type=bind,source=${HOME}/.config/systemd/user,destination=/home/${container_user_name}/.config/systemd/user,rslave")
 
-    try_process ${1} "Expose both host & container home directory" 1 ${podman_argument[@]}
+    try_process ${1} "${description}" 1 ${podman_argument[@]}
 }
 
 try_process_shared_directory() {
@@ -289,16 +301,21 @@ try_process_keyring() {
         keyring_directory=$(dirname "${ssh_auth_socket}")
     fi
 
-    local keyring_directory_exists=$([ -d "${keyring_directory}" ] && echo 1 || echo 0)
+    local keyring_wanted=$([ -d "${keyring_directory}" ] && echo 1 || echo 0)
     local podman_argument=()
     if [[ "${ssh_auth_socket}" == "${HOME}/"* ]]; then
-        # Reach it through /host/home/<user>; a bind mount would land inside the container home.
-        podman_argument+=("--env" "SSH_AUTH_SOCK=/host/home/${container_user_name}/${ssh_auth_socket#"${HOME}/"}")
+        if argsparse_is_option_set "no-host-home"; then
+            # Mounting the directory of the socket could expose private keys (e.g. ~/.ssh), so don't share the agent.
+            keyring_wanted=0
+        else
+            # Reach it through /host/home/<user>; a bind mount would land inside the container home.
+            podman_argument+=("--env" "SSH_AUTH_SOCK=/host/home/${container_user_name}/${ssh_auth_socket#"${HOME}/"}")
+        fi
     else
         podman_argument+=("--mount" "type=bind,source=${keyring_directory},destination=${keyring_directory},rslave")
         podman_argument+=("--env" "SSH_AUTH_SOCK=${ssh_auth_socket}")
     fi
-    try_process ${1} "Share keyring with container" ${keyring_directory_exists} ${podman_argument[@]}
+    try_process ${1} "Share keyring with container" ${keyring_wanted} ${podman_argument[@]}
 }
 
 try_process_system_bus() {

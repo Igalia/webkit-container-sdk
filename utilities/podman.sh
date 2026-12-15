@@ -93,6 +93,12 @@ get_podman_container_shared_directory_on_host() {
     get_podman_container_label_value "${1}" "wkdev.shared-dir-path"
 }
 
+# Whether the container was created with 'wkdev-create --no-host-home'.
+is_host_home_hidden_in_podman_container() {
+
+    [ -n "$(get_podman_container_label_value "${1}" "wkdev.no-host-home")" ]
+}
+
 # Get most recent known image ID given an image name.
 get_image_id_by_image_name() {
 

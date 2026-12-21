@@ -89,6 +89,56 @@ try_install_optional_drivers() {
     fi
 }
 
+try_setup_nvidia_gbm_backend() {
+
+    task_step "Make the NVIDIA GBM backend visible to Mesa, if necessary..."
+
+    # nvidia-container-toolkit places the NVIDIA GBM backend under the *host* libdir
+    # (e.g. /usr/lib64/gbm on Fedora, /usr/lib/gbm on Arch), but the container's Mesa
+    # only looks into its Debian multiarch directory. Setting GBM_BACKENDS_PATH instead
+    # would replace Mesa's default search path and break the other GPUs, so add a symlink.
+    # Use the GBM backend directory of the native libgbm1 package, not one of a
+    # foreign architecture (e.g. libgbm1:i386).
+    local mesa_gbm_directory
+    mesa_gbm_directory=$(dpkg-query --listfiles "libgbm1:$(dpkg --print-architecture)" 2>/dev/null | grep --max-count=1 '/gbm/dri_gbm\.so$')
+    mesa_gbm_directory="${mesa_gbm_directory%/*}"
+
+    if [ -z "${mesa_gbm_directory}" ] || [ ! -d "${mesa_gbm_directory}" ]; then
+        echo "      -> Mesa GBM backend directory not found, skipping."
+        return 0
+    fi
+
+    local backend_name="nvidia-drm_gbm.so"
+    local link="${mesa_gbm_directory}/${backend_name}"
+
+    if [ -e "${link}" ]; then
+        echo "      -> ${link} already exists, skipping."
+        return 0
+    fi
+
+    # This runs on every container start, so a link created by an earlier start may
+    # now be dangling (e.g. the NVIDIA driver was removed from the host). Drop it, and
+    # re-create it below if the backend is still available somewhere.
+    if [ -L "${link}" ]; then
+        echo "      -> Removing dangling symbolic link ${link} -> $(readlink "${link}")"
+        rm --force "${link}"
+    fi
+
+    for directory in /usr/lib64/gbm /usr/lib/gbm; do
+        if [ -e "${directory}/${backend_name}" ]; then
+            # Not fatal: the container is still usable without the NVIDIA GBM backend.
+            if ln --symbolic "${directory}/${backend_name}" "${link}"; then
+                echo "      -> Linked ${link} -> ${directory}/${backend_name}"
+            else
+                echo "      -> WARNING: Cannot create symbolic link ${link}, NVIDIA GBM backend will not be available."
+            fi
+            return 0
+        fi
+    done
+
+    echo "      -> No NVIDIA GBM backend found, skipping."
+}
+
 try_install_additional_packages() {
 
     if [ -z "${additional_packages}" ]; then
@@ -245,6 +295,7 @@ TASKS=(
     "try_update_apt_cache"
     "try_install_shell_package"
     "try_install_optional_drivers"
+    "try_setup_nvidia_gbm_backend"
     "try_install_additional_packages"
     "try_switch_shell_for_user"
     "try_setup_setgid_subuid_files"

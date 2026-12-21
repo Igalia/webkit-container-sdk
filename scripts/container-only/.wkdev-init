@@ -116,9 +116,10 @@ try_setup_nvidia_gbm_backend() {
         return 0
     fi
 
-    # This runs on every container start, so a link created by an earlier start may
-    # now be dangling (e.g. the NVIDIA driver was removed from the host). Drop it, and
-    # re-create it below if the backend is still available somewhere.
+    # This normally runs only once per container, but it runs again if the init-done
+    # marker is removed, and a link created by an earlier run may then be dangling
+    # (e.g. the NVIDIA driver was removed from the host). Drop it, and re-create it
+    # below if the backend is still available somewhere.
     if [ -L "${link}" ]; then
         echo "      -> Removing dangling symbolic link ${link} -> $(readlink "${link}")"
         rm --force "${link}"
